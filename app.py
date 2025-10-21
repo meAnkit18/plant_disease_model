@@ -5,8 +5,6 @@ import numpy as np
 from PIL import Image
 import requests
 from io import BytesIO
-from flask import Flask, request, jsonify
-import threading
 import os
 
 # Load model
@@ -32,7 +30,6 @@ labels = [
     'Tomato___Tomato_mosaic_virus', 'Tomato___healthy'
 ]
 
-# Prediction function
 def classify_image(img):
     if isinstance(img, str) and img.startswith("http"):
         response = requests.get(img)
@@ -58,33 +55,13 @@ def classify_image(img):
         "confidence": round(float(prediction[class_index]), 4)
     }
 
-# Flask app for simple link-based API
-app = Flask(__name__)
-
-@app.route("/api/predict", methods=["GET"])
-def predict_from_link():
-    image_url = request.args.get("image")
-    if not image_url:
-        return jsonify({"error": "Missing ?image= parameter"}), 400
-    try:
-        result = classify_image(image_url)
-        return jsonify(result)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-# Run Flask and Gradio in parallel
-def run_flask():
-    app.run(host="0.0.0.0", port=7861)
-
-threading.Thread(target=run_flask).start()
-
-# Gradio web interface
+# Gradio interface
 demo = gr.Interface(
     fn=classify_image,
     inputs=gr.Image(type="pil", label="Upload leaf image"),
     outputs="json",
-    title="🌿 Plant Disease Detector (with API)",
-    description="Upload an image OR call /api/predict?image=<url> for JSON results."
+    title="🌿 Plant Disease Detector",
+    description="Upload an image or pass image URL via the API."
 )
 
-demo.launch(server_name="0.0.0.0", server_port=7860)
+demo.launch()
